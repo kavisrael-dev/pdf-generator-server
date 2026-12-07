@@ -355,43 +355,31 @@ def management_report_doc(report, subject):
 
 
 # ============================================================
-# הסכם ניהול ופיקוח — אותו נוסח בדיוק, בעיצוב A. עמוד אחד, והחתימות בתחתיתו;
-# אם צריך הגופן קטן, ורק אם זה בלתי אפשרי — עמוד שני.
+# הסכם ניהול ופיקוח — אותו נוסח בדיוק, בעיצוב A. שני עמודים בגופן גדול, בבקשת זיו מ-7/12/2026:
+# עמוד 1 — הצדדים, תיאור הפרויקט וניהול מקדים; עמוד 2 — פיקוח, שכר טרחה וחתימות.
+# נוסח ארוך במיוחד מקבל גופן קטן יותר, כדי שלא יגלוש לעמוד שלישי.
 # ============================================================
-SC_FONTS = [(11, 1.36), (10.5, 1.33), (10, 1.3), (9.5, 1.28)]
-SC_SIGNS_TOP = 6
+SC_FONTS = [(12.5, 1.5), (12, 1.45), (11.5, 1.42), (11, 1.38)]
+SC_MAX_PAGES = 2
 
 
-def supervision_contract_html(context: dict, font, signs_top, compact=False) -> str:
+def supervision_contract_html(context: dict, font) -> str:
     q = context["data"]
     return render_html(
         "supervision_contract.html.j2", **context,
         meta=[("הסכם מס'", q.quote_number), ("תאריך", q.date)],
-        font_pt=font[0], line_height=font[1], signs_top=round(signs_top, 1), compact=compact,
+        font_pt=font[0], line_height=font[1],
     )
 
 
 def supervision_contract_doc(context: dict):
     """context — אותם ערכים שהתבנית הישנה מקבלת: data, title, scope_text, project, general_note,
-    pre_title, sup_title, fee, fee_section, letters.
-
-    הסדר, כמו בתבנית הישנה: קודם הגופן הרגיל ברווחים הרגילים; אם לא נכנס — מצמצמים רווחים,
-    ורק אחר כך מקטינים את הגופן. כל הסעיפים והחתימות נשארים."""
-    def render(font, signs_top, compact):
-        return _html(supervision_contract_html(context, font, signs_top, compact)).render()
-
-    attempts = [(SC_FONTS[0], False)] + [(font, True) for font in SC_FONTS]
-    regular = None
-    for font, compact in attempts:
-        doc = render(font, SC_SIGNS_TOP, compact)
-        if regular is None:
-            regular = doc
-        if len(doc.pages) > 1:
-            continue
-        end = (getattr(doc.pages[0], "anchors", None) or {}).get("content-end")
-        free = CONTENT_BOTTOM - end[1] * MM_PER_PX if end else 0
-        if free < 2:
+    pre_title, sup_title, fee, fee_section, letters."""
+    first = None
+    for font in SC_FONTS:
+        doc = _html(supervision_contract_html(context, font)).render()
+        if first is None:
+            first = doc
+        if len(doc.pages) <= SC_MAX_PAGES:
             return doc
-        lowered = render(font, SC_SIGNS_TOP + free - 1, compact)
-        return lowered if len(lowered.pages) == 1 else doc
-    return regular
+    return first
