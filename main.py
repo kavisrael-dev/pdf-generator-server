@@ -448,6 +448,18 @@ SC_GENERAL_NOTE = (
     "הניהול והפיקוח יבוצעו על פי תוכניות האדריכלות וההנדסה שהועברו למפקח במייל. "
     "כל המסמכים הרלוונטיים לביצוע הפרויקט יימסרו למפקח לשם ביצוע עבודתו."
 )
+def supervision_payment_terms(terms: list[str]) -> list[str]:
+    # המספור שייך לתבנית, גם כשהטקסט השמור כולל מספר או אות בתחילת הסעיף.
+    prefix = r"^(?:\s*(?:(?:[1-9]|1[0-5])[.)](?=\s|$)|(?:[א-ת]|[טי][א-ט])\.(?=\s|[0-9]|$)))+\s*"
+    return [re.sub(prefix, "", term).strip() for term in terms]
+
+
+def supervision_description_lines(text: str) -> str:
+    # משפטים בשורות נפרדות, בלי לקטוע קיצורים כמו ת.ז. או מספרים עשרוניים.
+    lines = re.split(r"(?<![A-Za-zא-ת]\.[A-Za-zא-ת]\.)(?<=\.)[ \t]+|\r?\n", text.strip())
+    return "\n".join(line.strip() for line in lines if line.strip())
+
+
 SC_FEE = {
     "monthly": {"label": "שכר טרחה חודשי", "note": 'לחודש, לפני מע"מ'},
     "fixed": {"label": "שכר טרחה", "note": 'סכום כולל, לפני מע"מ'},
@@ -543,6 +555,7 @@ SUPERVISION_CONTRACT_TEMPLATE = """
         .sec-h .t { width: 1%; padding: 0 2.4mm; font-weight: 700; font-size: 1.17em; color: #22408c; }
         .sec-h .rule div { border-top: 0.5pt solid #c9d2e3; }
         .project { font-weight: 700; font-size: 1.1em; }
+        .project, .description-note { white-space: pre-line; }
 
         .cols { margin-top: 0.98em; table-layout: fixed; }
         .cols .sec { margin-top: 0; }
@@ -566,6 +579,17 @@ SUPERVISION_CONTRACT_TEMPLATE = """
         .sign { text-align: center; }
         .sign .line { border-top: 0.7pt solid #1f2733; padding-top: 1.2mm; font-weight: 700; }
         .sign .cap { font-size: 0.9em; color: #6a7486; }
+        {% if compact %}
+        .logo img { width: 64mm; }
+        .meta td { padding: 0.2em 0; }
+        .title { margin-top: 0.62em; }
+        .title h1 { font-size: 1.62em; }
+        .parties, .recital, .sec, .cols { margin-top: 0.52em; }
+        .party { padding-top: 0.28em; padding-bottom: 0.32em; }
+        .by { margin-top: 0.38em; padding-top: 0.22em; padding-bottom: 0.22em; }
+        .fee .terms { padding-top: 0.38em; padding-bottom: 0.38em; }
+        .signs .witness { margin-bottom: 6mm; }
+        {% endif %}
     </style>
 </head>
 <body>
@@ -593,15 +617,9 @@ SUPERVISION_CONTRACT_TEMPLATE = """
         <td class="party">
             <div class="tag">להלן "המזמין"</div>
             <div class="name">{{ data.client_name }}</div>
-            <div class="det">{{ data.client_address }}</div>
-            {% if data.client_id_number or data.client_phone %}
-            <div class="det">
-                {%- if data.client_id_number %}ת.ז <span dir="ltr">{{ data.client_id_number }}</span>{% endif %}
-                {%- if data.client_id_number and data.client_phone %}, {% endif %}
-                {%- if data.client_phone %}טלפון <span dir="ltr">{{ data.client_phone }}</span>{% endif -%}
-            </div>
-            {% endif %}
-            {% if data.client_email %}<div class="det"><span dir="ltr">{{ data.client_email }}</span></div>{% endif %}
+            {% if data.client_address | trim %}<div class="det">{{ data.client_address | trim }}</div>{% endif %}
+            {% if data.client_id_number | trim %}<div class="det">ת.ז <span dir="ltr">{{ data.client_id_number | trim }}</span></div>{% endif %}
+            {% if data.client_email | trim %}<div class="det"><span dir="ltr">{{ data.client_email | trim }}</span></div>{% endif %}
         </td>
         <td class="gap"></td>
         <td class="party">
@@ -619,13 +637,13 @@ SUPERVISION_CONTRACT_TEMPLATE = """
 
     <div class="sec">
         <table class="sec-h"><tr><td class="n"><span>1</span></td><td class="t">תיאור הפרויקט</td><td class="rule"><div></div></td></tr></table>
-        <div class="project">{{ project }}.</div>
-        <div>{{ general_note }}</div>
+        <div class="project">{{ project }}</div>
+        <div class="description-note">{{ general_note }}</div>
         {% if data.scope_note %}<div><b>{{ data.scope_note }}</b></div>{% endif %}
     </div>
 
-    {% macro items(list) %}
-        {% for item in list %}<div class="item"><span class="i">{{ letters[loop.index0] }}.</span>{{ item }}</div>{% endfor %}
+    {% macro items(list, numeric=false) %}
+        {% for item in list %}<div class="item"><span class="i"{% if numeric %} dir="ltr"{% endif %}>{{ loop.index if numeric else letters[loop.index0] }}.</span>{{ item }}</div>{% endfor %}
     {% endmacro %}
     {% macro section(n, heading, list) %}
         <div class="sec">
@@ -659,7 +677,7 @@ SUPERVISION_CONTRACT_TEMPLATE = """
                 <div class="note">{{ fee.note }}</div>
             </td>
             {% endif %}
-            <td class="terms">{{ items(data.payment_terms_items) }}</td>
+            <td class="terms">{{ items(payment_terms, numeric=true) }}</td>
         </tr></table>
     </div>
 
@@ -696,32 +714,38 @@ def render_supervision_contract(quote: SupervisionQuoteData):
         title=quote.title.strip() or SC_TITLE,
         # הפסיק והנקודה שאחרי הטקסטים האלה מתווספים בתבנית — מורידים מהקלט כדי שלא יצאו כפולים
         scope_text=quote.scope_text.strip().rstrip(',.').strip() or SC_SCOPE_TEXT,
-        project=quote.project_description.strip().rstrip('.').strip(),
-        general_note=quote.general_note.strip() or SC_GENERAL_NOTE,
+        project=supervision_description_lines(quote.project_description.strip().rstrip('.') + "."),
+        general_note=supervision_description_lines(quote.general_note.strip() or SC_GENERAL_NOTE),
         pre_title=quote.pre_construction_title.strip() or "ניהול מקדים",
         sup_title=quote.supervision_title.strip() or "פיקוח",
         fee_section=4 if both_lists else 3,
+        payment_terms=supervision_payment_terms(quote.payment_terms_items),
     )
 
-    def render(font, signs_top):
-        html = template.render(**context, font_pt=font[0], line_height=font[1], signs_top=round(signs_top, 1))
+    def render(font, signs_top, compact):
+        html = template.render(**context, font_pt=font[0], line_height=font[1],
+                               signs_top=round(signs_top, 1), compact=compact)
         return HTML(string=html).render()
 
-    regular = None   # התוצאה בגופן הרגיל — למקרה שעמוד אחד לא יצא באף גופן
-    for font in SC_FONTS:
-        doc = render(font, SC_SIGNS_TOP)
-        if regular is None:
-            regular = doc
-        if len(doc.pages) > 1:
-            continue
-        # נכנס לעמוד אחד: כל הגובה שנשאר עובר אל מעל החתימות, כך שהן יורדות לתחתית העמוד
-        end = (getattr(doc.pages[0], "anchors", None) or {}).get("content-end")
-        free = SC_CONTENT_BOTTOM - end[1] * SC_MM_PER_PX if end else 0
-        if free < 2:
-            return doc
-        lowered = render(font, SC_SIGNS_TOP + free - 1)
-        return lowered if len(lowered.pages) == 1 else doc
-    return regular
+    # מצמצמים רווחים לפני הקטנת הגופן, ומשאירים את החתימות והסעיפים שלמים.
+    regular = render(SC_FONTS[0], SC_SIGNS_TOP, False)
+    doc = regular
+    compact = len(doc.pages) != 1
+    font = SC_FONTS[0]
+    if compact:
+        for font in SC_FONTS:
+            doc = render(font, SC_SIGNS_TOP, True)
+            if len(doc.pages) == 1:
+                break
+    if len(doc.pages) != 1:
+        return regular
+    # מעבירים את השטח הפנוי אל מעל החתימות כדי למקם אותן בתחתית העמוד.
+    end = (getattr(doc.pages[0], "anchors", None) or {}).get("content-end")
+    free = SC_CONTENT_BOTTOM - end[1] * SC_MM_PER_PX if end else 0
+    if free < 2:
+        return doc
+    lowered = render(font, SC_SIGNS_TOP + free - 1, compact)
+    return lowered if len(lowered.pages) == 1 else doc
 
 # ============================================================
 # דוח ניהול/פיקוח — ביקור, ישיבה או סיור באתר. גוף הדוח טקסט חופשי,
@@ -968,11 +992,12 @@ def supervision_contract_context_a(quote: SupervisionQuoteData) -> dict:
         data=quote, letters=SC_LETTERS, fee=fee,
         title=quote.title.strip() or SC_TITLE,
         scope_text=quote.scope_text.strip().rstrip(',.').strip() or SC_SCOPE_TEXT,
-        project=quote.project_description.strip().rstrip('.').strip(),
-        general_note=quote.general_note.strip() or SC_GENERAL_NOTE,
+        project=supervision_description_lines(quote.project_description.strip().rstrip('.') + "."),
+        general_note=supervision_description_lines(quote.general_note.strip() or SC_GENERAL_NOTE),
         pre_title=quote.pre_construction_title.strip() or "ניהול מקדים",
         sup_title=quote.supervision_title.strip() or "פיקוח",
         fee_section=4 if both_lists else 3,
+        payment_terms=supervision_payment_terms(quote.payment_terms_items),
     )
 
 

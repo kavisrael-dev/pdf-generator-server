@@ -19,6 +19,7 @@
 .sec { margin-top: 3.5mm; }
 .sec-h { font-weight: bold; border-bottom: 0.4pt solid {{ c.rule }}; padding-bottom: 0.5mm; margin-bottom: 1mm; }
 .project { font-weight: bold; }
+.project, .description-note { white-space: pre-line; }
 .cols { margin-top: 3.5mm; table-layout: fixed; }
 .cols .gap { width: 8mm; }
 .cols .sec { margin-top: 0; }
@@ -58,8 +59,8 @@
 {% endblock %}
 
 {% block content %}
-{% macro items(list) %}
-  {% for item in list %}<div class="item"><span class="i">{{ letters[loop.index0] }}.</span>{{ item }}</div>{% endfor %}
+{% macro items(list, numeric=false) %}
+  {% for item in list %}<div class="item"><span class="i"{% if numeric %} dir="ltr"{% endif %}>{{ loop.index if numeric else letters[loop.index0] }}.</span>{{ item }}</div>{% endfor %}
 {% endmacro %}
 {% macro section(n, heading, list) %}
   <div class="sec">
@@ -72,15 +73,9 @@
   <td class="party">
     <div class="tag">להלן "המזמין"</div>
     <div class="b">{{ data.client_name }}</div>
-    <div class="det">{{ data.client_address }}</div>
-    {% if data.client_id_number or data.client_phone %}
-    <div class="det">
-      {%- if data.client_id_number %}ת.ז <span class="ltr">{{ data.client_id_number }}</span>{% endif %}
-      {%- if data.client_id_number and data.client_phone %}, {% endif %}
-      {%- if data.client_phone %}טלפון <span class="ltr">{{ data.client_phone }}</span>{% endif -%}
-    </div>
-    {% endif %}
-    {% if data.client_email %}<div class="det"><span class="ltr">{{ data.client_email }}</span></div>{% endif %}
+    {% if data.client_address | trim %}<div class="det">{{ data.client_address | trim }}</div>{% endif %}
+    {% if data.client_id_number | trim %}<div class="det">ת.ז <span class="ltr">{{ data.client_id_number | trim }}</span></div>{% endif %}
+    {% if data.client_email | trim %}<div class="det"><span class="ltr">{{ data.client_email | trim }}</span></div>{% endif %}
   </td>
   <td class="gap"></td>
   <td class="party">
@@ -98,8 +93,8 @@
 
 <div class="sec">
   <div class="sec-h">1. תיאור הפרויקט</div>
-  <div class="project">{{ project }}.</div>
-  <div>{{ general_note }}</div>
+  <div class="project">{{ project }}</div>
+  <div class="description-note">{{ general_note }}</div>
   {% if data.scope_note %}<div><b>{{ data.scope_note }}</b></div>{% endif %}
 </div>
 
@@ -127,7 +122,7 @@
       <div class="note">{{ fee.note }}</div>
     </td>
     {% endif %}
-    <td>{{ items(data.payment_terms_items) }}</td>
+    <td>{{ items(payment_terms, numeric=true) }}</td>
   </tr></table>
 </div>
 {% endblock %}
