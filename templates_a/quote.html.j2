@@ -35,7 +35,7 @@
 </div>
 
 <div class="price">שכ"ט עבור הסעיפים הנ"ל <span class="ltr">{{ data.total_price | money }}</span> ש"ח לפני מע"מ.</div>
-<div>השכר ישולם בהעברה בנקאית במועד הגשת חשבון פרופורמה לפי שלבי התקדמות העבודה כדלהלן:</div>
+<div>{{ data.pay_sentence() }}</div>
 <table class="stages">
   {% for s in stages %}
   <tr>

@@ -1,3 +1,4 @@
+import re
 import math
 import os
 from pathlib import Path
@@ -68,6 +69,14 @@ class EngineeringQuoteData(BaseModel):
     total_price: int
     milestones: list[PaymentMilestone]
     notes: str
+    payment_terms: str = ""        # תנאי תשלום מההצעה, למשל "שוטף+30". ריק, מזומן או העברה בנקאית — הנוסח הרגיל
+
+    def pay_sentence(self) -> str:
+        """המשפט שלפני שלבי התשלום. בתנאי כמו שוטף+30 התנאי נכנס למשפט עצמו (החלטת ישראל, 7/12/2026)."""
+        terms = re.sub(r"\s+", " ", re.sub(r"[()]", "", self.payment_terms or "")).strip()
+        if terms in ("", "מזומן", "העברה בנקאית"):
+            return "השכר ישולם בהעברה בנקאית במועד הגשת חשבון פרופורמה לפי שלבי התקדמות העבודה כדלהלן:"
+        return f"השכר ישולם בהעברה בנקאית בתנאי {terms} מיום הגשת חשבון פרופורמה, לפי שלבי התקדמות העבודה כדלהלן:"
 
 # תבנית HTML המותאמת לעיצוב של פ.י. קו הנדסה
 HTML_TEMPLATE = """
@@ -203,7 +212,7 @@ HTML_TEMPLATE = """
     </div>
 
     <div>
-        השכר ישולם בהעברה בנקאית במועד הגשת חשבון פרופורמה לפי שלבי התקדמות העבודה כדלהלן:
+        {{ data.pay_sentence() }}
         <table class="milestone-table">
             {% for milestone in data.milestones %}
             <tr>
