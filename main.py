@@ -408,6 +408,7 @@ class SupervisionQuoteData(BaseModel):
     pre_construction_items: list[str]  # ניהול מקדים — תיאום מכרזים, בדיקת כתבי כמויות...
     supervision_items: list[str]       # פיקוח שוטף — ליווי שטח, מעקב קבלנים...
     monthly_fee: int                   # 6400 — סכום שכר הטרחה: לחודש, או כולל כש-fee_type הוא fixed
+    grouped_fee_terms: bool = False    # תנאי התשלום מכילים את הסכום והתנאים לכל רכיב
     payment_terms_items: list[str] = [
         "תשלום ראשון כמקדמה במעמד מועד החתימה.",
         "תשלום שני בתחילת העבודות באתר.",
@@ -651,11 +652,13 @@ SUPERVISION_CONTRACT_TEMPLATE = """
     <div class="sec">
         <table class="sec-h"><tr><td class="n"><span>{{ fee_section }}</span></td><td class="t">שכר טרחה ותנאי תשלום</td><td class="rule"><div></div></td></tr></table>
         <table class="fee"><tr>
+            {% if not data.grouped_fee_terms %}
             <td class="amount">
                 <div class="lbl">{{ fee.label }}</div>
                 <div class="num">{{ "{:,.0f}".format(data.monthly_fee) }} ₪</div>
                 <div class="note">{{ fee.note }}</div>
             </td>
+            {% endif %}
             <td class="terms">{{ items(data.payment_terms_items) }}</td>
         </tr></table>
     </div>
@@ -975,6 +978,8 @@ def supervision_contract_context_a(quote: SupervisionQuoteData) -> dict:
 
 @app.post("/generate-supervision-quote")
 async def generate_supervision_quote(quote: SupervisionQuoteData, style: str | None = None):
+    if quote.grouped_fee_terms and len(quote.payment_terms_items) != 2:
+        raise HTTPException(status_code=422, detail="נדרשים שני סעיפי שכר טרחה")
     try:
         doc = style_a_or_none(style, "supervision-quote", lambda sa: sa.supervision_contract_doc(supervision_contract_context_a(quote)))
         if doc is None:
@@ -985,6 +990,7 @@ async def generate_supervision_quote(quote: SupervisionQuoteData, style: str | N
             headers={
                 "Content-Disposition": 'inline; filename="supervision-quote.pdf"',
                 "X-Page-Count": str(len(doc.pages)),
+                **({"X-Supervision-Fee-Layout": "grouped"} if quote.grouped_fee_terms else {}),
             },
         )
     except Exception as e:

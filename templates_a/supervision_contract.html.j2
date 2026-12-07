@@ -120,11 +120,13 @@
 <div class="sec">
   <div class="sec-h">{{ fee_section }}. שכר טרחה ותנאי תשלום</div>
   <table class="fee"><tr>
+    {% if not data.grouped_fee_terms %}
     <td class="amount">
       <div>{{ fee.label }}</div>
       <div class="num-big"><span class="ltr">{{ data.monthly_fee | money }}</span> ₪</div>
       <div class="note">{{ fee.note }}</div>
     </td>
+    {% endif %}
     <td>{{ items(data.payment_terms_items) }}</td>
   </tr></table>
 </div>
