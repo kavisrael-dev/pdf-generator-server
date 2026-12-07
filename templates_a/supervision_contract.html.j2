@@ -1,6 +1,7 @@
 {% extends "base.html.j2" %}
 {# הסכם להזמנת שירותי ניהול ופיקוח — אותו נוסח בדיוק כמו בתבנית הישנה, בעיצוב A.
-   הגופן והרווח מעל החתימות (signs_top) נקבעים ב-style_a.py, כדי שההסכם ייכנס לעמוד אחד והחתימות ירדו לתחתיתו. #}
+   שני עמודים בגופן גדול, בבקשת זיו מ-7/12/2026: בעמוד 1 הצדדים, תיאור הפרויקט וניהול מקדים;
+   בעמוד 2 הפיקוח, שכר הטרחה והחתימות. הגופן נקבע ב-style_a.py. #}
 
 {% block style %}
 .c-meta { margin-top: 5mm; }
@@ -30,28 +31,20 @@
 .fee .amount { width: 50mm; padding-left: 6mm; }
 .fee .amount .num-big { font-size: 1.35em; font-weight: bold; }
 .fee .amount .note { color: {{ c.ink_2 }}; }
-.signs { margin-top: {{ signs_top }}mm; page-break-inside: avoid; }
+.signs { margin-top: 14mm; page-break-inside: avoid; }
+.page2 { page-break-before: always; }
+.page2-head { color: {{ c.ink_2 }}; font-size: {{ t.small }}pt; border-bottom: 0.4pt solid {{ c.rule }}; padding-bottom: 1mm; margin-bottom: 4mm; }
+.sec { margin-top: 6mm; }
+.sec-h { font-size: 1.08em; color: {{ c.blue }}; border-bottom: 0.6pt solid {{ c.blue }}; padding-bottom: 1mm; margin-bottom: 2mm; }
+.item { margin-bottom: 1mm; }
+.fee .amount { width: 58mm; }
+.fee .amount .num-big { font-size: 1.6em; }
 .signs .witness { text-align: center; font-weight: bold; margin-bottom: 11mm; }
 .sign-row { table-layout: fixed; }
 .sign-row .gap { width: 22mm; }
 .sign { text-align: center; }
 .sign .line { border-top: 0.7pt solid {{ c.ink }}; padding-top: 1mm; font-weight: bold; }
 .sign .cap { font-size: {{ t.label }}pt; color: {{ c.ink_2 }}; }
-{% if compact %}
-/* תבנית קומפקטית: אותו נוסח ואותם סעיפים, רק רווחים קטנים יותר, כדי שההסכם ייכנס לעמוד אחד */
-.letterhead img { width: 70mm; }
-.c-meta { margin-top: 1.5mm; }
-.c-title { margin-top: 1.5mm; }
-.lead { margin-top: 0.5mm; }
-.parties { margin-top: 2mm; }
-.party { padding-top: 0.8mm; }
-.recital { margin-top: 2mm; }
-.sec { margin-top: 2mm; }
-.sec-h { margin-bottom: 0.5mm; }
-.cols { margin-top: 2mm; }
-.by { margin-top: 1.5mm; }
-.signs .witness { margin-bottom: 8mm; }
-{% endif %}
 {% endblock %}
 
 {% block meta %}
@@ -113,32 +106,25 @@
   {% if data.scope_note %}<div><b>{{ data.scope_note }}</b></div>{% endif %}
 </div>
 
-{% if data.pre_construction_items and data.supervision_items %}
-<table class="cols"><tr>
-  <td>{{ section(2, pre_title, data.pre_construction_items) }}</td>
-  <td class="gap"></td>
-  <td>{{ section(3, sup_title, data.supervision_items) }}</td>
-</tr></table>
-{% elif data.pre_construction_items %}
-{{ section(2, pre_title, data.pre_construction_items) }}
-{% else %}
-{{ section(2, sup_title, data.supervision_items) }}
-{% endif %}
+{% if data.pre_construction_items %}{{ section(2, pre_title, data.pre_construction_items) }}{% endif %}
 
-<div class="by">השירותים המפורטים בהסכם זה יינתנו על ידי המהנדס <b>ישראל פרוכטמן</b>.</div>
-
-<div class="sec">
-  <div class="sec-h">{{ fee_section }}. שכר טרחה ותנאי תשלום</div>
-  <table class="fee"><tr>
-    {% if not data.grouped_fee_terms %}
-    <td class="amount">
-      <div>{{ fee.label }}</div>
-      <div class="num-big"><span class="ltr">{{ data.monthly_fee | money }}</span> ₪</div>
-      <div class="note">{{ fee.note }}</div>
-    </td>
-    {% endif %}
-    <td>{{ items(payment_terms, numeric=true) }}</td>
-  </tr></table>
+<div class="page2">
+  <div class="page2-head">הסכם להזמנת שירותי ניהול ופיקוח מס' <span class="ltr">{{ data.quote_number }}</span> · {{ data.client_name }} · עמוד 2</div>
+  {{ section(3 if data.pre_construction_items else 2, sup_title, data.supervision_items) }}
+  <div class="by">השירותים המפורטים בהסכם זה יינתנו על ידי המהנדס <b>ישראל פרוכטמן</b>.</div>
+  <div class="sec">
+    <div class="sec-h">{{ fee_section }}. שכר טרחה ותנאי תשלום</div>
+    <table class="fee"><tr>
+      {% if not data.grouped_fee_terms %}
+      <td class="amount">
+        <div>{{ fee.label }}</div>
+        <div class="num-big"><span class="ltr">{{ data.monthly_fee | money }}</span> ₪</div>
+        <div class="note">{{ fee.note }}</div>
+      </td>
+      {% endif %}
+      <td>{{ items(payment_terms, numeric=true) }}</td>
+    </tr></table>
+  </div>
 </div>
 {% endblock %}
 
