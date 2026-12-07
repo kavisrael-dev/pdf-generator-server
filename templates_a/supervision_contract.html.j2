@@ -37,6 +37,21 @@
 .sign { text-align: center; }
 .sign .line { border-top: 0.7pt solid {{ c.ink }}; padding-top: 1mm; font-weight: bold; }
 .sign .cap { font-size: {{ t.label }}pt; color: {{ c.ink_2 }}; }
+{% if compact %}
+/* תבנית קומפקטית: אותו נוסח ואותם סעיפים, רק רווחים קטנים יותר, כדי שההסכם ייכנס לעמוד אחד */
+.letterhead img { width: 70mm; }
+.c-meta { margin-top: 1.5mm; }
+.c-title { margin-top: 1.5mm; }
+.lead { margin-top: 0.5mm; }
+.parties { margin-top: 2mm; }
+.party { padding-top: 0.8mm; }
+.recital { margin-top: 2mm; }
+.sec { margin-top: 2mm; }
+.sec-h { margin-bottom: 0.5mm; }
+.cols { margin-top: 2mm; }
+.by { margin-top: 1.5mm; }
+.signs .witness { margin-bottom: 8mm; }
+{% endif %}
 {% endblock %}
 
 {% block meta %}
