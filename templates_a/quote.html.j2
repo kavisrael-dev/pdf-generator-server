@@ -47,7 +47,8 @@
   {% endfor %}
 </table>
 
-{% if notes %}<div class="notes">{% for line in notes %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+{% set terms_line = data.terms_line() %}
+{% if terms_line or notes %}<div class="notes">{% if terms_line %}<p>{{ terms_line }}</p>{% endif %}{% for line in notes %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
 {% endblock %}
 
 {% block signature %}
