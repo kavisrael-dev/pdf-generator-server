@@ -18,6 +18,19 @@
 .approve-fields td { padding: 7mm 0 0 6mm; width: 50%; }
 .approve-fields .ln { border-top: 0.6pt solid {{ c.ink }}; padding-top: 0.8mm; font-size: {{ t.label }}pt; text-align: center; }
 .closing .signature { width: auto; margin: 0; padding-top: 2mm; }
+{% if gap != 1 %}
+/* הצעה ארוכה: אותם רווחים, מוקטנים ביחס gap, כדי להיכנס לעמוד אחד. ראו QUOTE_FITS ב-style_a.py */
+.head, .subject { margin-top: {{ 7 * gap }}mm; }
+.to { padding-top: {{ 3 * gap }}mm; }
+.section { margin-top: {{ 4 * gap }}mm; }
+.price { margin-top: {{ 5 * gap }}mm; }
+.stages td { padding: {{ 0.7 * gap }}mm 0; }
+.notes { margin-top: {{ 3.5 * gap }}mm; font-size: {{ [t.small, font_pt - 0.5] | min }}pt; }
+.closing { margin-top: {{ 5 * gap }}mm; }
+.closing .signature { padding-top: {{ 2 * gap }}mm; }
+{# המקום לחתום ביד לא יורד מתחת ל-6 מ"מ #}
+.approve-fields td { padding-top: {{ [6, 7 * gap] | max }}mm; }
+{% endif %}
 {% endblock %}
 
 {% block content %}

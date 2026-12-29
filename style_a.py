@@ -77,9 +77,17 @@ def _client_lines(lines):
 
 
 # ============================================================
-# הצעת מחיר
+# הצעת מחיר — תמיד בעמוד אחד. הצעה שגולשת: קודם מצטמצמים הרווחים, ורק אחר כך קטן הגופן.
+# הצעה שנכנסת כמו שהיא לא משתנה. טקסט לא נחתך: מה שלא נכנס גם בגופן הקטן ממשיך לעמוד שני.
+# כל רמה: גופן, גובה שורה, ויחס הרווחים בין החלקים (1 = הרגיל).
 # ============================================================
-def quote_html(q) -> str:
+QUOTE_FITS = [
+    (TYPE["body"], TYPE["lh"], 1), (11.5, 1.4, 0.75), (11.5, 1.36, 0.55), (11, 1.34, 0.5),
+    (10.5, 1.32, 0.45), (10, 1.3, 0.4), (9.5, 1.28, 0.35), (9, 1.25, 0.3),
+]
+
+
+def quote_html(q, fit=QUOTE_FITS[0]) -> str:
     total = int(q.total_price)
     stages = [
         {
@@ -103,12 +111,23 @@ def quote_html(q) -> str:
         "quote.html.j2", data=q, stages=stages, notes=notes,
         to_name=q.client_name, to_lines=to_lines,
         meta=[("תאריך", q.date), ("מספר פרויקט", q.quote_number)],
-        subject=q.subject,
+        subject=q.subject, font_pt=fit[0], line_height=fit[1], gap=fit[2],
     )
 
 
+def quote_doc(q):
+    """הרמה הראשונה שבה ההצעה נכנסת לעמוד אחד. אם אין כזו — הרגילה, בשני עמודים."""
+    first = None
+    for fit in QUOTE_FITS:
+        doc = _html(quote_html(q, fit)).render()
+        if len(doc.pages) == 1:
+            return doc
+        first = first or doc
+    return first
+
+
 def quote_pdf(q) -> bytes:
-    return _html(quote_html(q)).write_pdf()
+    return quote_doc(q).write_pdf()
 
 
 # ============================================================
